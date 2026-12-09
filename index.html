@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SPL Live · Softqube Premier League</title>
+  <meta name="description" content="Live score: Dashing Daxers vs Mighty Rajus, Softqube Premier League, Saturday 12 December 2026.">
+  <meta name="theme-color" content="#0a0f15">
+  <meta property="og:title" content="SPL Live · Dashing Daxers vs Mighty Rajus">
+  <meta property="og:description" content="Ball-by-ball live score of the Softqube Premier League, Saturday 12 December 2026.">
+  <meta property="og:image" content="/icons/icon-512.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SPL Live">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand-row">
+        <div class="brand"><img src="/icons/icon.svg" alt=""><div>SPL Live<small>Softqube Premier League</small></div></div>
+        <div class="status" id="status"><i class="dot"></i><span>Connecting…</span></div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button type="button" data-tab="live" class="on">Live</button>
+        <button type="button" data-tab="card">Scorecard</button>
+        <button type="button" data-tab="teams">Teams</button>
+      </nav>
+    </div>
+  </header>
+  <div id="local"></div>
+  <main class="wrap" id="view"><p class="empty">Loading score…</p></main>
+  <script type="module" src="/js/live.js"></script>
+</body>
+</html>
