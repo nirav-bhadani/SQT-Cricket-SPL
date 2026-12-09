@@ -37,6 +37,8 @@ export type Match = {
   events: MatchEvent[];
   rev: number;
   updatedAt: number;
+  /** Which default settings the match has been brought up to (see upgradeMatch in seed.ts). */
+  settingsVersion?: number;
 };
 
 export type BallKind = "dot" | "run" | "four" | "six" | "x" | "w";

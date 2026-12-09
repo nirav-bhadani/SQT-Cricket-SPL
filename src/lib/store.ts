@@ -4,6 +4,7 @@
 import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import type { Match } from "./engine";
 import { LOCAL_MODE, MATCH_ID, SCORER_EMAIL, SUPABASE_KEY, SUPABASE_URL } from "./config";
+import { upgradeMatch } from "./seed";
 
 export const isLocal = LOCAL_MODE || !SUPABASE_URL || !SUPABASE_KEY;
 
@@ -49,7 +50,7 @@ export function watchMatch(cb: (m: Match | null | undefined, info: WatchInfo) =>
       } catch {
         m = null;
       }
-      if (!stopped) cb(m, {});
+      if (!stopped) cb(m && upgradeMatch(m), {});
     };
     on("storage", (e) => {
       if (e.key === LOCAL_KEY) read();
@@ -72,7 +73,7 @@ export function watchMatch(cb: (m: Match | null | undefined, info: WatchInfo) =>
     lastSeen = Date.now();
     if (m && (m.rev ?? 0) < lastRev) return; // an older copy arrived late; ignore it
     if (m) lastRev = m.rev ?? 0;
-    cb(m, info());
+    cb(m && upgradeMatch(m), info());
   };
 
   let c: SupabaseClient | null = null;
@@ -215,7 +216,8 @@ async function flush() {
 export function savedBackup(): Match | null {
   if (isLocal) return null;
   try {
-    return JSON.parse(localStorage.getItem(BACKUP_KEY) || "null");
+    const b: Match | null = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null");
+    return b && upgradeMatch(b);
   } catch {
     return null;
   }

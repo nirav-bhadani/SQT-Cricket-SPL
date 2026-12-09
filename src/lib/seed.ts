@@ -44,6 +44,24 @@ export const START_TIME = "9:00 AM";
 /** Default overs per innings. Reset scores also puts the overs back to this. */
 export const DEFAULT_OVERS = 16;
 
+/**
+ * Bump this when the default settings change. A stored match older than this gets the new
+ * defaults (overs, start time) when it is read; the scorer's next save stores them for good.
+ * After that, an overs change the scorer makes on purpose is kept.
+ */
+export const SETTINGS_VERSION = 2;
+
+export function upgradeMatch(m: Match): Match {
+  if ((m.settingsVersion ?? 0) >= SETTINGS_VERSION) return m;
+  return {
+    ...m,
+    overs: DEFAULT_OVERS,
+    time: START_TIME,
+    startsAt: STARTS_AT,
+    settingsVersion: SETTINGS_VERSION,
+  };
+}
+
 export function seedMatch(): Match {
   return {
     title: "Softqube Premier League",
@@ -73,5 +91,6 @@ export function seedMatch(): Match {
     events: [],
     rev: 0,
     updatedAt: 0,
+    settingsVersion: SETTINGS_VERSION,
   };
 }
