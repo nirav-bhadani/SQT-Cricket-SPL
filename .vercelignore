@@ -3,3 +3,5 @@ README.md
 .env
 .env.*
 .claude
+/perf-audit
+/responsive-audit

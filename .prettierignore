@@ -1,0 +1,11 @@
+.next
+node_modules
+package-lock.json
+next-env.d.ts
+public
+AGENTS.md
+perf-audit
+responsive-audit
+
+.claude
+supabase-setup.sql

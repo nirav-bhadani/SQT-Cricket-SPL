@@ -1,11 +1,34 @@
 # SPL Live: Softqube Premier League live score
 
-Plain HTML + JavaScript with no npm and no build step. Supabase is loaded from the jsDelivr CDN.
+A Next.js 16 app and installable PWA. It uses the same Supabase database, table, security rules and realtime as the first static version.
 
-- `/` is the live page everyone opens. It has Live, Scorecard and Teams tabs.
+- `/` is the live page everyone opens. It has Live, Scorecard and Squads tabs.
 - `/score` is the scorer page, locked by a password.
+- Phones can install it to the home screen (Install button in the header, or Share → Add to Home Screen on iPhone). It keeps working on a weak signal.
 
-While `js/config.js` is empty, the app runs in **local test mode**. The match is saved in this browser only, and tabs in the same browser update each other live.
+## Commands
+
+| Command                          | What it does                                           |
+| -------------------------------- | ------------------------------------------------------ |
+| `npm install`                    | Install dependencies (Node 22+)                        |
+| `npm run dev`                    | Dev server on http://localhost:3000                    |
+| `npm run build` then `npm start` | Production build and server                            |
+| `npm run check`                  | Lint, typecheck and Prettier. Run it before every push |
+| `node scripts/make-brand.mjs`    | Rebuilds the logo, app icons and share image           |
+
+## Settings (environment variables)
+
+| Variable                               | Default                                                    |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | The project URL in `src/lib/config.ts` (public)            |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key in `src/lib/config.ts` (public)        |
+| `NEXT_PUBLIC_MATCH_ID`                 | `spl-2026` in production, `spl-test` on preview deploys    |
+| `NEXT_PUBLIC_LOCAL_MODE=1`             | Test mode: no database, the match is saved in this browser |
+| `NEXT_PUBLIC_SITE_URL`                 | Production URL for share links                             |
+
+Preview deploys (any branch other than `main`) score into the `spl-test` row, so testing never touches the real match.
+
+**Secrets:** the service-role key, JWT secret and Postgres passwords live only in Vercel env vars and `.env` / `.env.local`, which are git-ignored. The app never reads them. Never commit them, and never import them into `src/`.
 
 ## Supabase setup (done 9 Dec 2026)
 
@@ -13,25 +36,25 @@ While `js/config.js` is empty, the app runs in **local test mode**. The match is
   The Supabase project ref is `odgxcivtnrpcwxcoxzit`. To open it, go to Vercel → Storage, or run `vercel integration open supabase`.
 - `supabase-setup.sql` has already been run.
 - The scorer user `scorer@spl-live.app` exists and is confirmed. To change the password, go to Supabase → Authentication → Users.
-- `js/config.js` holds the Project URL and the **publishable** key. Both are public by design.
-  Secret keys live only in Vercel env vars and `.env.local`, which is git-ignored. Never commit those.
 
 ## Deploy
 
-The GitHub repo is connected to Vercel, so a push to `main` deploys to production.
-To deploy by hand, run `vercel deploy --prod` in `E:\SPL`.
+The GitHub repo is connected to Vercel, so a push to `main` deploys to production. Other branches get preview deploys.
 
 ## Files
 
-| File | What it does |
-|---|---|
-| `js/engine.js` | Scoring rules. It replays the list of ball events, so Undo just removes the last one |
-| `js/store.js` | Supabase read, write and sign-in, or local test mode. Has an offline queue for the scorer |
-| `js/view.js` | Live score, scorecard and teams HTML |
-| `js/live.js` | Live page |
-| `js/scorer.js` | Scorer page |
-| `js/seed.js` | Teams, squads and rules from the WhatsApp announcement (used once, when the match is created) |
-| `supabase-setup.sql` | Creates the table. Anyone can read it; only the scorer account can write |
+| Path                     | What it does                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `src/lib/engine.ts`      | Scoring rules. It replays the list of ball events, so Undo just removes the last one |
+| `src/lib/store.ts`       | Supabase read, write, realtime and sign-in, or local test mode. Offline queue        |
+| `src/lib/seed.ts`        | Teams, squads, rules and start time (used once, when the match is created)           |
+| `src/components/live/`   | Live page shell, tabs and team-kit theme                                             |
+| `src/components/score/`  | Scoreboard, scorecard, squads, charts and ball glyphs                                |
+| `src/components/scorer/` | Scorer page                                                                          |
+| `src/components/pwa/`    | Service worker registration and Install button                                       |
+| `public/sw.js`           | Service worker (offline cache)                                                       |
+| `src/styles/`            | All app styles (black and white kit theme)                                           |
+| `supabase-setup.sql`     | Creates the table. Anyone can read it; only the scorer account can write             |
 
 ## Scorer quick guide
 
@@ -41,7 +64,7 @@ To deploy by hand, run `vercel deploy --prod` in `E:\SPL`.
 - **Openers:** tap the striker first, then the non-striker.
 - **Each ball:** tap the runs.
   - **Wide** and **No ball** ask how many runs were run or hit.
-  - **5 / 7** is for overthrows.
+  - **5+** is for overthrows.
 - **Wicket:** pick how the batter was out.
   - On a free hit, only run out is offered.
   - For a stumping or run out off a wide, choose **Wide** under Delivery first.
