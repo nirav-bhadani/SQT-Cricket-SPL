@@ -12,7 +12,8 @@ export type Team = { name: string; short: string; dress: string; players: Player
 export type Wicket = { how: How; out?: string; f?: string };
 export type MatchEvent =
   | { t: "toss"; w: TeamKey; d: "bat" | "bowl" }
-  | { t: "open"; s: string; ns: string }
+  /** overs: the length of this innings, fixed when it starts (the scorer can shorten it for rain). */
+  | { t: "open"; s: string; ns: string; overs?: number }
   | { t: "bowler"; id: string }
   | { t: "ball"; runs: number; x?: Extra | null; w?: Wicket | null }
   | { t: "newbat"; id: string }
@@ -39,6 +40,8 @@ export type Match = {
   updatedAt: number;
   /** Which default settings the match has been brought up to (see upgradeMatch in seed.ts). */
   settingsVersion?: number;
+  /** The scorer page (phone + tab) that saved this copy, to spot two phones scoring at once. */
+  by?: string;
 };
 
 export type BallKind = "dot" | "run" | "four" | "six" | "x" | "w";
@@ -102,6 +105,10 @@ export type Innings = {
   nonStriker: string | null;
   bowler: string | null;
   lastOverBowler: string | null;
+  /** Everyone who bowled in the last complete over (more than one after a mid-over change). */
+  lastOverBowlers: string[];
+  /** Everyone who has bowled in the over being bowled now. */
+  overBowlers: string[];
   overs: BallMark[][];
   overRuns: number[];
   overWkts: number[];
@@ -172,14 +179,20 @@ export function usedIds(match: Match) {
   return used;
 }
 
-function makeInnings(no: number, bat: TeamKey, match: Match, prev?: Innings): Innings {
+function makeInnings(
+  no: number,
+  bat: TeamKey,
+  match: Match,
+  prev: Innings | undefined,
+  overs: number,
+): Innings {
   const so = no > 2;
   return {
     no,
     bat,
     bowl: other(bat),
     superOver: so,
-    maxBalls: (so ? 1 : Number(match.overs) || 16) * 6,
+    maxBalls: (so ? 1 : overs) * 6,
     // All out when only one batter is left. Super over: 2 wickets.
     maxWkts: so ? 2 : Math.max(1, (match.teams[bat].players || []).length - 1),
     maxBowlerOvers: so ? 1 : Number(match.maxBowlerOvers) || 4,
@@ -197,6 +210,8 @@ function makeInnings(no: number, bat: TeamKey, match: Match, prev?: Innings): In
     nonStriker: null,
     bowler: null,
     lastOverBowler: null,
+    lastOverBowlers: [],
+    overBowlers: [],
     overs: [[]],
     overRuns: [0],
     overWkts: [0],
@@ -396,6 +411,8 @@ function applyBall(inn: Innings, e: Extract<MatchEvent, { t: "ball" }>) {
     inn.overSplit = false;
     swap(inn);
     inn.lastOverBowler = inn.bowler;
+    inn.lastOverBowlers = inn.overBowlers.length ? inn.overBowlers : inn.bowler ? [inn.bowler] : [];
+    inn.overBowlers = [];
     inn.bowler = null;
     inn.overs.push([]);
     inn.overRuns.push(0);
@@ -416,9 +433,29 @@ function nextBatting(st: State, no: number): TeamKey {
   return other(prev.bat);
 }
 
+/**
+ * Overs for the innings that an 'open' event starts. New events carry their own overs. For older
+ * events without it, a finished innings keeps every ball it had even if the overs setting was
+ * lowered later; only the innings being played follows the current setting.
+ */
+function inningsOvers(match: Match, events: MatchEvent[], i: number): number {
+  const e = events[i];
+  const setting = Number(match.overs) || 16;
+  if (e.t === "open" && e.overs) return e.overs;
+  let legal = 0;
+  for (let j = i + 1; j < events.length; j++) {
+    const n = events[j];
+    if (n.t === "open") return Math.max(setting, Math.ceil(legal / 6));
+    if (n.t === "ball" && n.x !== "wd" && n.x !== "nb") legal++;
+  }
+  return setting;
+}
+
 export function compute(match: Match): State {
   const st: State = { toss: null, innings: [], cur: null, result: null, needs: "toss" };
-  for (const e of match.events || []) {
+  const events = match.events || [];
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i];
     const inn = st.innings[st.innings.length - 1];
     switch (e.t) {
       case "toss":
@@ -434,7 +471,7 @@ export function compute(match: Match): State {
           prev.done = true;
           prev.endReason = prev.endReason || "Innings closed";
         }
-        const n = makeInnings(no, nextBatting(st, no), match, prev);
+        const n = makeInnings(no, nextBatting(st, no), match, prev, inningsOvers(match, events, i));
         addBatter(n, e.s);
         addBatter(n, e.ns);
         n.striker = e.s;
@@ -448,6 +485,7 @@ export function compute(match: Match): State {
         // A new bowler before the over is complete = a mid-over change (e.g. injury)
         if (inn.balls % 6 !== 0) inn.overSplit = true;
         inn.bowler = e.id;
+        if (!inn.overBowlers.includes(e.id)) inn.overBowlers.push(e.id);
         break;
       case "ball":
         if (inn && !inn.done) applyBall(inn, e);
@@ -535,10 +573,14 @@ export function availableBatters(match: Match, inn: Innings) {
 export function bowlerOptions(match: Match, inn: Innings) {
   return (match.teams[inn.bowl].players || []).map((p) => {
     const b = inn.bowlers[p.id];
-    const done = b ? Math.floor(b.balls / 6) : 0;
+    const balls = b ? b.balls : 0;
+    const limit = inn.maxBowlerOvers * 6;
     let block: string | null = null;
-    if (done >= inn.maxBowlerOvers) block = `${inn.maxBowlerOvers} overs done`;
-    else if (p.id === inn.lastOverBowler) block = "Bowled last over";
+    if (balls >= limit) block = `${inn.maxBowlerOvers} overs done`;
+    // Part of an over left (after a mid-over change): a new over would go past the limit
+    else if (balls > limit - 6) block = `${inn.maxBowlerOvers}-over limit`;
+    else if (p.id === inn.lastOverBowler || inn.lastOverBowlers.includes(p.id))
+      block = "Bowled last over";
     else if (p.id === inn.bowler) block = "Bowling now";
     return {
       ...p,

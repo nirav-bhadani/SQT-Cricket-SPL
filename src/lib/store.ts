@@ -155,10 +155,21 @@ export function onSaveState(cb: (s: SaveState) => void) {
   }
 }
 
+/** Id of this scorer page (per phone and tab), stamped on every save. */
+export function deviceId() {
+  let id = sessionStorage.getItem("spl-device");
+  if (!id) {
+    id = Math.random().toString(36).slice(2, 10);
+    sessionStorage.setItem("spl-device", id);
+  }
+  return id;
+}
+
 /** Save the whole match. The screen updates straight away; the server gets it as soon as possible. */
 export function saveMatch(match: Match) {
   match.rev = (match.rev || 0) + 1;
   match.updatedAt = Date.now();
+  match.by = deviceId();
   if (isLocal) {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(match));
     window.dispatchEvent(new Event("spl-local"));
@@ -169,7 +180,9 @@ export function saveMatch(match: Match) {
 
 /** Send a copy as it is (no new rev), e.g. a backup left over from an offline spell. */
 export function resend(match: Match) {
-  if (!isLocal) queue(match);
+  if (isLocal) return;
+  match.by = deviceId(); // it's this phone's own data, from an earlier visit
+  queue(match);
 }
 
 function queue(match: Match) {

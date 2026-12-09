@@ -18,6 +18,7 @@ import {
   type TeamKey,
 } from "@/lib/engine";
 import {
+  deviceId,
   isLocal,
   login,
   logout,
@@ -30,6 +31,7 @@ import {
   type SaveState,
   type WatchInfo,
 } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { DEFAULT_OVERS, seedMatch, START_TIME, STARTS_AT } from "@/lib/seed";
 import { Chip, kitOf, Mark } from "@/components/score/bits";
 import { Board, Chase, ThisOver } from "@/components/score/views";
@@ -149,6 +151,10 @@ export function ScorerApp() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // True only when the server answered "there is no match": never offer "Create match" otherwise
+  const [noMatch, setNoMatch] = useState(false);
+  // Another phone (or tab) saved the score while this page is open
+  const [otherScorer, setOtherScorer] = useState(false);
   const [info, setInfo] = useState<WatchInfo>({});
   const [saveState, setSaveState] = useState<SaveState>({ pending: false });
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -207,6 +213,8 @@ export function ScorerApp() {
           return;
         }
       }
+      setNoMatch(m === null);
+      if (cur && m && m.by && m.by !== deviceId()) setOtherScorer(true);
       // Our own save coming back, or an older copy arriving late: never overwrite newer taps
       if (cur && m && (m.rev ?? 0) <= (cur.rev ?? 0)) return;
       if (m === null && cur) return;
@@ -244,16 +252,21 @@ export function ScorerApp() {
     setMatch(next);
     if (close) setSheet(null);
   };
-  const push = (e: MatchEvent) => update((m) => m.events.push(e));
-
-  /** Ball taps: ignore a second tap within 350 ms (a nervous double tap would score two balls). */
-  const pushBall = (e: MatchEvent) => {
-    if (tapAllowed()) push(e);
+  /**
+   * Every scoring action ignores a second tap within 350 ms. After a tap the screen changes, so a
+   * nervous double tap would otherwise land on whatever button is now under the finger (e.g. pick a
+   * bowler, then score a ball nobody saw).
+   */
+  const push = (e: MatchEvent) => {
+    if (!tapAllowed()) return false;
+    update((m) => m.events.push(e));
+    return true;
   };
+  const pushBall = push;
 
   const undo = () => {
     const cur = match;
-    if (!cur?.events.length) return;
+    if (!cur?.events.length || !tapAllowed()) return;
     const last = cur.events[cur.events.length - 1];
     update((m) => {
       m.events.pop();
@@ -326,8 +339,13 @@ export function ScorerApp() {
   // ---------- components (closures over state) ----------
 
   function oversSelect(m: Match) {
+    // An innings being played can be shortened (rain) but never below the overs already started.
+    const cur = compute(m).cur;
+    const live = cur && !cur.done && !cur.superOver ? cur : null;
+    const min = live ? Math.max(1, Math.ceil(live.balls / 6)) : 1;
+    const value = live ? live.maxBalls / 6 : m.overs;
     const opts = [];
-    for (let o = 11; o <= 20; o++)
+    for (let o = min; o <= 20; o++)
       opts.push(
         <option key={o} value={o}>
           {o} overs
@@ -337,8 +355,26 @@ export function ScorerApp() {
       <select
         className="input"
         name="overs"
-        value={m.overs}
-        onChange={(e) => update((m) => (m.overs = Number(e.target.value)), { close: false })}
+        value={value}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          update(
+            (mm) => {
+              mm.overs = v;
+              // The innings being played takes the new length too; finished innings keep theirs.
+              if (live) {
+                for (let i = mm.events.length - 1; i >= 0; i--) {
+                  const ev = mm.events[i];
+                  if (ev.t === "open") {
+                    mm.events[i] = { ...ev, overs: v };
+                    break;
+                  }
+                }
+              }
+            },
+            { close: false },
+          );
+        }}
       >
         {opts}
       </select>
@@ -484,7 +520,7 @@ export function ScorerApp() {
                 <button
                   key={t}
                   type="button"
-                  className={`btn${toss.w === t ? "sel" : ""}`}
+                  className={cn("btn", toss.w === t && "sel")}
                   aria-pressed={toss.w === t}
                   onClick={() => setToss({ ...toss, w: t })}
                 >
@@ -502,7 +538,7 @@ export function ScorerApp() {
                 <button
                   key={d}
                   type="button"
-                  className={`btn${toss.d === d ? "sel" : ""}`}
+                  className={cn("btn", toss.d === d && "sel")}
                   aria-pressed={toss.d === d}
                   onClick={() => setToss({ ...toss, d })}
                 >
@@ -545,6 +581,8 @@ export function ScorerApp() {
       : no === 1
         ? "1st innings"
         : "2nd innings";
+    // Only picks from the team batting now (an undone toss or a squad edit can leave stale ones)
+    const sel = openPick.filter((id) => m.teams[t].players.some((p) => p.id === id));
     return (
       <section className="step" aria-labelledby="open-h">
         <h1 className="step-h" id="open-h">
@@ -562,18 +600,18 @@ export function ScorerApp() {
         </p>
         <div className="pick-list">
           {m.teams[t].players.map((p) => {
-            const i = openPick.indexOf(p.id);
+            const i = sel.indexOf(p.id);
             return (
               <button
                 key={p.id}
                 type="button"
-                className={`pick${i >= 0 ? "sel" : ""}`}
+                className={cn("pick", i >= 0 && "sel")}
                 aria-pressed={i >= 0}
                 onClick={() => {
-                  const j = openPick.indexOf(p.id);
-                  if (j >= 0) setOpenPick(openPick.filter((x) => x !== p.id));
-                  else if (openPick.length < 2) setOpenPick([...openPick, p.id]);
-                  else setOpenPick([openPick[0], p.id]);
+                  const j = sel.indexOf(p.id);
+                  if (j >= 0) setOpenPick(sel.filter((x) => x !== p.id));
+                  else if (sel.length < 2) setOpenPick([...sel, p.id]);
+                  else setOpenPick([sel[0], p.id]);
                 }}
               >
                 {p.name}
@@ -586,11 +624,11 @@ export function ScorerApp() {
           type="button"
           className="btn btn-solid btn-block"
           style={{ marginTop: 16 }}
-          disabled={openPick.length !== 2}
+          disabled={sel.length !== 2}
           onClick={() => {
-            const [s1, ns] = openPick;
-            setOpenPick([]);
-            push({ t: "open", s: s1, ns });
+            const [s1, ns] = sel;
+            if (push({ t: "open", s: s1, ns, overs: Number(m.overs) || DEFAULT_OVERS }))
+              setOpenPick([]);
           }}
         >
           Start innings
@@ -784,7 +822,7 @@ export function ScorerApp() {
       <div className="actions one">
         <button
           type="button"
-          className={`btn${solid ? "btn-solid" : ""}`}
+          className={cn("btn", solid && "btn-solid")}
           onClick={() => setSheet(null)}
         >
           {label}
@@ -846,7 +884,7 @@ export function ScorerApp() {
                 <button
                   key={v}
                   type="button"
-                  className={`btn${s.d === v ? "sel" : ""}`}
+                  className={cn("btn", s.d === v && "sel")}
                   aria-pressed={s.d === v}
                   onClick={() => set({ d: v })}
                 >
@@ -864,7 +902,7 @@ export function ScorerApp() {
                 <button
                   key={h}
                   type="button"
-                  className={`btn${how === h ? "sel" : ""}`}
+                  className={cn("btn", how === h && "sel")}
                   aria-pressed={how === h}
                   onClick={() => set({ how: h })}
                 >
@@ -884,7 +922,7 @@ export function ScorerApp() {
                     <button
                       key={id}
                       type="button"
-                      className={`btn${s.out === id ? "sel" : ""}`}
+                      className={cn("btn", s.out === id && "sel")}
                       aria-pressed={s.out === id}
                       onClick={() => set({ out: id })}
                     >
@@ -903,7 +941,7 @@ export function ScorerApp() {
                     <button
                       key={r}
                       type="button"
-                      className={`btn${s.runs === r ? "sel" : ""}`}
+                      className={cn("btn", s.runs === r && "sel")}
                       aria-pressed={s.runs === r}
                       onClick={() => set({ runs: r })}
                     >
@@ -1060,7 +1098,7 @@ export function ScorerApp() {
               <button
                 key={k}
                 type="button"
-                className={`btn${s.t === k ? "sel" : ""}`}
+                className={cn("btn", s.t === k && "sel")}
                 aria-pressed={s.t === k}
                 onClick={() => setSheet({ type: "squads", t: k })}
               >
@@ -1077,7 +1115,8 @@ export function ScorerApp() {
         <>
           <h2 id="sheet-title">Overs per innings</h2>
           <p className="hint">
-            Applies to both innings. Change it before the first ball if you can.
+            Changes this innings and the ones after it. A finished innings keeps its overs. You
+            can’t go below the overs already bowled.
           </p>
           <label className="field">
             <span className="sr-only">Overs per innings</span>
@@ -1163,6 +1202,19 @@ export function ScorerApp() {
         </button>
       </section>
     );
+  } else if ((!match || !st) && !noMatch) {
+    body = (
+      <section className="step">
+        <h1 className="step-h">Connecting…</h1>
+        <p className="hint">
+          Waiting for the score server. If this phone has no signal, it will load as soon as the
+          signal is back.
+        </p>
+        <button type="button" className="btn btn-block" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </section>
+    );
   } else if (!match || !st) {
     body = (
       <section className="step">
@@ -1198,7 +1250,10 @@ export function ScorerApp() {
         )}
         {renderStep(st, match)}
         <p
-          className={`save-state${!isLocal && (saveState.error || saveState.offline || info.error) ? "warn" : ""}`}
+          className={cn(
+            "save-state",
+            !isLocal && (saveState.error || saveState.offline || info.error) && "warn",
+          )}
           aria-live="polite"
         >
           {saveText()}
@@ -1214,6 +1269,14 @@ export function ScorerApp() {
       </a>
       {isLocal && (
         <div className="banner">Test mode: no database connected, any password works</div>
+      )}
+      {otherScorer && (
+        <div className="banner banner-warn" role="alert">
+          Another phone or tab is also scoring. Use one phone only: close the other one, then{" "}
+          <button type="button" className="banner-btn" onClick={() => location.reload()}>
+            reload here
+          </button>
+        </div>
       )}
       <header className="hdr">
         <div className="shell hdr-row scorer-row">

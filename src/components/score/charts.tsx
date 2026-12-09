@@ -162,7 +162,7 @@ export function Worm({ a, b, match }: { a: Innings; b: Innings; match: Match }) 
   };
   const pa = cum(a);
   const pb = cum(b);
-  const totalOvers = a.maxBalls / 6;
+  const totalOvers = Math.max(a.maxBalls, b.maxBalls) / 6;
   const max = niceMax(Math.max(a.runs, b.runs, b.target ?? 0, 12) * 1.08);
   const iw = W - PAD.l - PAD.r - 28;
   const ih = H - PAD.t - PAD.b;
