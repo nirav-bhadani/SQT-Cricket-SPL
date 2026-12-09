@@ -87,7 +87,7 @@ body{width:1200px;height:630px;display:grid;grid-template-columns:1fr 1fr;font-f
 .live{display:inline-flex;align-items:center;gap:12px;font:800 26px/1 'Big Shoulders';letter-spacing:.24em}
 .live i{width:14px;height:14px;border-radius:50%;background:currentColor}
 </style></head><body>
-<div class="h l"><div class="k">Softqube Premier League</div><div class="t">Dashing<br>Daxers</div><div class="f">Sat 12 Dec 2026 · 8:00 AM</div></div>
+<div class="h l"><div class="k">Softqube Premier League</div><div class="t">Dashing<br>Daxers</div><div class="f">Sat 12 Dec 2026 · 9:00 AM</div></div>
 <div class="h r"><div class="live"><i></i>LIVE SCORE</div><div class="t">Mighty<br>Rajus</div><div class="f">Khodaldham Ground, Nikol</div></div>
 <div class="m">${mark}</div>
 </body></html>`;

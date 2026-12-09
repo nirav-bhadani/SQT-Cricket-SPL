@@ -15,7 +15,7 @@ export const site = {
   routes: ["/"],
   match: {
     name: "Dashing Daxers v Mighty Rajus",
-    startDate: "2026-12-12T08:00:00+05:30",
+    startDate: "2026-12-12T09:00:00+05:30",
     venue: "Khodaldham Ground, Nikol",
     city: "Ahmedabad",
     teams: ["Dashing Daxers", "Mighty Rajus"],

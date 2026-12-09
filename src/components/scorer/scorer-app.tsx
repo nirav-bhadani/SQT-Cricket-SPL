@@ -30,7 +30,7 @@ import {
   type SaveState,
   type WatchInfo,
 } from "@/lib/store";
-import { seedMatch } from "@/lib/seed";
+import { DEFAULT_OVERS, seedMatch, START_TIME, STARTS_AT } from "@/lib/seed";
 import { Chip, kitOf, Mark } from "@/components/score/bits";
 import { Board, Chase, ThisOver } from "@/components/score/views";
 
@@ -1091,8 +1091,9 @@ export function ScorerApp() {
         <>
           <h2 id="sheet-title">Reset all scores?</h2>
           <p className="hint">
-            This clears the toss and every ball and goes back to match setup. Squads and overs stay
-            as they are. Use it to clear test data before the real match. <b>It can’t be undone.</b>
+            This clears the toss and every ball, sets overs back to {DEFAULT_OVERS} and goes back to
+            match setup. Squads stay as they are. Use it to clear test data before the real match.{" "}
+            <b>It can’t be undone.</b>
           </p>
           <div className="actions">
             <button type="button" className="btn" onClick={() => setSheet(null)}>
@@ -1104,7 +1105,12 @@ export function ScorerApp() {
               onClick={() => {
                 setOpenPick([]);
                 setToss({ w: null, d: null });
-                update((mm) => (mm.events = []));
+                update((mm) => {
+                  mm.events = [];
+                  mm.overs = DEFAULT_OVERS;
+                  mm.time = START_TIME;
+                  mm.startsAt = STARTS_AT;
+                });
                 say("Scores cleared");
               }}
             >

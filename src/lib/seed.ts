@@ -37,19 +37,23 @@ const rajus: [string, Player["tag"]?][] = [
 const squad = (list: [string, Player["tag"]?][], prefix: string): Player[] =>
   list.map(([name, tag], i) => ({ id: `${prefix}${i + 1}`, name, tag: tag || "" }));
 
-/** Match start (IST). Used by the countdown when the stored match has no startsAt. */
-export const STARTS_AT = "2026-12-12T08:00:00+05:30";
+/** First ball (IST). The live page always uses these, so a stored match with an older time is overridden. */
+export const STARTS_AT = "2026-12-12T09:00:00+05:30";
+export const START_TIME = "9:00 AM";
+
+/** Default overs per innings. Reset scores also puts the overs back to this. */
+export const DEFAULT_OVERS = 16;
 
 export function seedMatch(): Match {
   return {
     title: "Softqube Premier League",
     date: "Saturday, 12 December 2026",
-    time: "8:00 AM",
+    time: START_TIME,
     startsAt: STARTS_AT,
     venue: "Khodaldham Ground, Nikol",
     map: "https://maps.app.goo.gl/xmv4impckSxm963v5",
     umpire: "Divyesh Suvagia",
-    overs: 16,
+    overs: DEFAULT_OVERS,
     ppOvers: 4,
     maxBowlerOvers: 4,
     teams: {

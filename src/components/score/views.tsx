@@ -16,7 +16,7 @@ import {
   type State,
   type TeamKey,
 } from "@/lib/engine";
-import { STARTS_AT } from "@/lib/seed";
+import { START_TIME, STARTS_AT } from "@/lib/seed";
 import { Ball, BallLegend, Chip, kitOf, Odometer, OverStrip, plural, PosterBall } from "./bits";
 import { Manhattan, Worm } from "./charts";
 
@@ -467,7 +467,7 @@ function useCountdown(iso: string) {
 }
 
 export function PreMatch({ match, st }: { match: Match; st: State }) {
-  const cd = useCountdown(match.startsAt || STARTS_AT);
+  const cd = useCountdown(STARTS_AT);
   const pad = (n: number) => String(n).padStart(2, "0");
   const side = (t: TeamKey) => (
     <div className={`poster-side kit-${kitOf(match, t)}`}>
@@ -524,15 +524,14 @@ export function PreMatch({ match, st }: { match: Match; st: State }) {
           <div>
             <dt>When</dt>
             <dd>
-              {match.date.replace(/^\w+, /, "")} · {match.time}
+              {match.date.replace(/^\w+, /, "")} · {START_TIME}
             </dd>
           </div>
           <div>
             <dt>Where</dt>
             <dd>
-              <a href={match.map} target="_blank" rel="noopener noreferrer">
-                {match.venue}
-              </a>
+              {match.venue}
+              <MapButton href={match.map} />
             </dd>
           </div>
           <div>
@@ -853,6 +852,12 @@ export function Teams({ match }: { match: Match }) {
         <h2 className="h-sec" id="rules-h">
           Match rules <small>Umpire: {match.umpire}</small>
         </h2>
+        <p className="venue-line">
+          <span>
+            <b>{match.venue}</b> · {match.date.replace(/^\w+, /, "")}, first ball {START_TIME}
+          </span>
+          <MapButton href={match.map} />
+        </p>
         <ol className="rules">
           {rules.map((r) => (
             <li key={r}>{r}</li>
@@ -860,5 +865,19 @@ export function Teams({ match }: { match: Match }) {
         </ol>
       </section>
     </div>
+  );
+}
+
+/** Opens the ground in Google Maps (new tab). */
+function MapButton({ href }: { href: string }) {
+  return (
+    <a className="map-btn" href={href} target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21Z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </svg>
+      Open location
+      <span className="sr-only"> in Google Maps (opens in a new tab)</span>
+    </a>
   );
 }
