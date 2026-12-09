@@ -1,32 +1,35 @@
 // Viewer page: listens to the match and redraws on every change.
 import { watchMatch, isLocal } from './store.js';
 import { compute, oversText } from './engine.js';
-import { liveHTML, scorecardHTML, teamsHTML, ago } from './view.js';
+import { liveHTML, scorecardHTML, teamsHTML, ago, summaryText, animatePlates } from './view.js';
 import { seedMatch } from './seed.js';
 
 const $view = document.getElementById('view');
 const $status = document.getElementById('status');
 const $tabs = document.getElementById('tabs');
+const $announce = document.getElementById('announce');
 
-let match = null; // null = scorer hasn't set up yet, undefined = error
+const TABS = ['live', 'card', 'teams'];
+let match = null; // null = scorer hasn't set up yet
 let info = {};
-let tab = ['live', 'card', 'teams'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live';
+let lastSummary = null;
+const plateMemory = new Map();
 
 if (isLocal) {
   document.getElementById('local').innerHTML =
-    '<div class="local-banner">Local test mode: scores only update on this browser</div>';
+    '<div class="local-banner">Test mode: scores only update in this browser</div>';
 }
 
-$tabs.addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-tab]');
-  if (!b) return;
-  tab = b.dataset.tab;
-  history.replaceState(null, '', `#${tab}`);
+const currentTab = () => (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live');
+
+// Tabs are plain links (#live, #card, #teams), so the address always matches the tab on screen
+window.addEventListener('hashchange', () => {
   render();
   window.scrollTo({ top: 0 });
 });
 
 function setStatus(cls, text) {
+  $status.className = `status${cls === 'live' ? ' is-live' : ''}`;
   $status.innerHTML = `<i class="dot ${cls}"></i><span>${text}</span>`;
 }
 
@@ -36,19 +39,38 @@ function renderStatus(m, st) {
   if (st.needs === 'finished') return setStatus('', 'Final');
   if (!st.cur) return setStatus('', st.toss ? 'Starting soon' : 'Not started');
   if (st.cur.done) return setStatus('warn', 'Break');
-  return setStatus('live', `LIVE · ${ago(m.updatedAt)}`);
+  return setStatus('live', 'Live');
+}
+
+function updatedLine(m, st) {
+  return st.cur && st.needs !== 'finished' ? `<p class="updated" id="updated">Updated ${ago(m.updatedAt)}</p>` : '';
 }
 
 function render() {
-  for (const b of $tabs.querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === tab);
-  if (match === undefined && !info.error) return;
+  const tab = currentTab();
+  for (const a of $tabs.querySelectorAll('a')) {
+    if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
   const m = match || seedMatch();
   const st = compute(m);
-  $view.innerHTML = tab === 'card' ? scorecardHTML(m, st) : tab === 'teams' ? teamsHTML(m) : liveHTML(m, st);
+  let html;
+  if (tab === 'card') html = scorecardHTML(m, st);
+  else if (tab === 'teams') html = teamsHTML(m);
+  else html = liveHTML(m, st) + updatedLine(m, st);
   if (info.error) {
-    $view.insertAdjacentHTML('afterbegin', '<p class="result result-break">Can’t reach the score server. Check your internet and refresh.</p>');
+    html = `<p class="ribbon ribbon-break">Can’t reach the score server. Check your internet connection, then refresh the page.</p>${html}`;
   }
+  $view.innerHTML = html;
+  if (tab === 'live') animatePlates($view, plateMemory);
+
   renderStatus(m, st);
+
+  // One spoken update per score change, with context (not a bare number)
+  const summary = summaryText(m, st);
+  if (lastSummary !== null && summary !== lastSummary) $announce.textContent = summary;
+  lastSummary = summary;
+
   const inn = st.cur;
   document.title = inn
     ? `${m.teams[inn.bat].short} ${inn.runs}/${inn.wkts} (${oversText(inn.balls)}) · SPL Live`
@@ -61,7 +83,8 @@ watchMatch((m, i) => {
   render();
 });
 
-// Keep "updated Xs ago" fresh
+// Keep "Updated … ago" fresh without redrawing the page
 setInterval(() => {
-  if (match) renderStatus(match, compute(match));
+  const el = document.getElementById('updated');
+  if (el && match) el.textContent = `Updated ${ago(match.updatedAt)}`;
 }, 10000);

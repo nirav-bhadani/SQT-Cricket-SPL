@@ -2,3 +2,4 @@ supabase-setup.sql
 README.md
 .env
 .env.*
+.claude

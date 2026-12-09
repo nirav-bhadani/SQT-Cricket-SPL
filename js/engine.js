@@ -352,7 +352,7 @@ export function bowlerOptions(match, inn) {
     if (done >= inn.maxBowlerOvers) block = `${inn.maxBowlerOvers} overs done`;
     else if (p.id === inn.lastOverBowler) block = 'Bowled last over';
     else if (p.id === inn.bowler) block = 'Bowling now';
-    return { ...p, overs: b ? oversText(b.balls) : '0', figures: b ? `${b.runs}/${b.wkts}` : '', block };
+    return { ...p, overs: b ? oversText(b.balls) : '0', figures: b ? `${b.wkts}/${b.runs}` : '', block };
   });
 }
 
@@ -395,7 +395,7 @@ export function describe(match, e) {
     case 'end': return 'end of innings';
     case 'ball': {
       const l = ballLabel(Number(e.runs) || 0, e.x || null, e.w || null);
-      return `ball "${l.t}"`;
+      return `ball “${l.t}”`;
     }
     default: return 'last action';
   }
