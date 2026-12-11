@@ -598,6 +598,36 @@ body {
 }
 
 /* people (batters / bowler) */
+/* player avatars: black ink on a white disc, outlined so they read on both kits */
+.ava {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--line-strong);
+  object-fit: cover;
+}
+.ava-i {
+  display: inline-grid;
+  place-items: center;
+  color: #0a0a0a;
+  font: 800 15px/1 var(--font-display);
+  letter-spacing: 0.04em;
+}
+.credit {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg2);
+}
+.credit a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.star-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .people {
   list-style: none;
   margin: 0;
@@ -1398,8 +1428,8 @@ body {
 .squad li {
   counter-increment: p;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   padding: 8px 0;
   border-top: 1px solid var(--line);
   break-inside: avoid;
@@ -1408,7 +1438,9 @@ body {
 }
 .squad li::before {
   content: counter(p, decimal-leading-zero);
+  flex: 0 0 2.4ch;
   font: 700 13px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
   color: var(--fg3);
   letter-spacing: 0.04em;
 }

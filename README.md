@@ -8,13 +8,14 @@ A Next.js 16 app and installable PWA. It uses the same Supabase database, table,
 
 ## Commands
 
-| Command                          | What it does                                           |
-| -------------------------------- | ------------------------------------------------------ |
-| `npm install`                    | Install dependencies (Node 22+)                        |
-| `npm run dev`                    | Dev server on http://localhost:3000                    |
-| `npm run build` then `npm start` | Production build and server                            |
-| `npm run check`                  | Lint, typecheck and Prettier. Run it before every push |
-| `node scripts/make-brand.mjs`    | Rebuilds the logo, app icons and share image           |
+| Command                          | What it does                                                        |
+| -------------------------------- | ------------------------------------------------------------------- |
+| `npm install`                    | Install dependencies (Node 22+)                                     |
+| `npm run dev`                    | Dev server on http://localhost:3000                                 |
+| `npm run build` then `npm start` | Production build and server                                         |
+| `npm run check`                  | Lint, typecheck and Prettier. Run it before every push              |
+| `node scripts/make-avatars.mjs`  | Rebuilds the 40 player cartoons in `public/avatars` (all different) |
+| `node scripts/make-brand.mjs`    | Rebuilds the logo, app icons and share image                        |
 
 ## Settings (environment variables)
 
@@ -29,6 +30,10 @@ A Next.js 16 app and installable PWA. It uses the same Supabase database, table,
 Preview deploys (any branch other than `main`) score into the `spl-test` row, so testing never touches the real match.
 
 **Secrets:** the service-role key, JWT secret and Postgres passwords live only in Vercel env vars and `.env` / `.env.local`, which are git-ignored. The app never reads them. Never commit them, and never import them into `src/`.
+
+## Player cartoons
+
+Every squad player (ids `a1`–`a13`, `b1`–`b13`) has their own cartoon in `public/avatars`. Players the scorer adds on the day get the spares `x1`–`x14`. Art: [Croodles](https://www.dicebear.com/styles/croodles/) by vijay verma, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), generated with DiceBear. The credit line on the Squads tab must stay.
 
 ## Supabase setup (done 9 Dec 2026)
 

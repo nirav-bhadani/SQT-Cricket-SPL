@@ -1,4 +1,5 @@
 // Small presentational pieces shared by the live page and the scorer page.
+import Image from "next/image";
 import type { BallMark, Match, TeamKey } from "@/lib/engine";
 
 export type Kit = "dark" | "light";
@@ -99,6 +100,54 @@ export function PosterBall() {
         {st}
       </g>
     </svg>
+  );
+}
+
+const SQUAD_ID = /^[ab](?:[1-9]|1[0-3])$/;
+
+/**
+ * Cartoon avatar for a player (public/avatars, made by scripts/make-avatars.mjs). Squad players
+ * a1–a13 / b1–b13 each have their own; players added on the day get the spares x1–x14 in the
+ * order they were added. Returns null when there's no picture left.
+ */
+export function avatarSrc(match: Match, id: string): string | null {
+  if (SQUAD_ID.test(id)) return `/avatars/${id}.svg`;
+  const late = [...(match.teams.A.players || []), ...(match.teams.B.players || [])]
+    .map((p) => p.id)
+    .filter((pid) => !SQUAD_ID.test(pid))
+    .sort((x, y) => x.slice(1).localeCompare(y.slice(1)));
+  const i = late.indexOf(id);
+  return i >= 0 && i < 14 ? `/avatars/x${i + 1}.svg` : null;
+}
+
+/** Round avatar. Decorative: the player's name is always written next to it. */
+export function Avatar({
+  match,
+  id,
+  name,
+  size = 36,
+}: {
+  match: Match;
+  id: string;
+  name: string;
+  size?: number;
+}) {
+  const src = avatarSrc(match, id);
+  if (!src) {
+    const initials = name
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+    return (
+      <span className="ava ava-i" style={{ width: size, height: size }} aria-hidden="true">
+        {initials}
+      </span>
+    );
+  }
+  return (
+    <Image className="ava" src={src} alt="" width={size} height={size} unoptimized loading="lazy" />
   );
 }
 

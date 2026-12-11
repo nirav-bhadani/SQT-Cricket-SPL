@@ -17,7 +17,17 @@ import {
   type TeamKey,
 } from "@/lib/engine";
 import { START_TIME, STARTS_AT } from "@/lib/seed";
-import { Ball, BallLegend, Chip, kitOf, Odometer, OverStrip, plural, PosterBall } from "./bits";
+import {
+  Avatar,
+  Ball,
+  BallLegend,
+  Chip,
+  kitOf,
+  Odometer,
+  OverStrip,
+  plural,
+  PosterBall,
+} from "./bits";
 import { Manhattan, Worm } from "./charts";
 
 const maxOv = (inn: Innings) => inn.maxBalls / 6;
@@ -186,6 +196,7 @@ function Batters({ match, inn }: { match: Match; inn: Innings }) {
             <li key={id} className="person">
               <span className="p-name">
                 <i className={strike ? "on-strike" : "off-strike"} aria-hidden="true" />
+                <Avatar match={match} id={id} name={nameOf(match, id)} size={44} />
                 <span>
                   {strike && <span className="sr-only">On strike: </span>}
                   {nameOf(match, id)}
@@ -219,6 +230,7 @@ function BowlerNow({ match, inn }: { match: Match; inn: Innings }) {
       <ul className="people">
         <li className="person">
           <span className="p-name">
+            <Avatar match={match} id={id} name={nameOf(match, id)} size={44} />
             <span>{nameOf(match, id)}</span>
           </span>
           <span className="p-fig">
@@ -602,7 +614,8 @@ export function ResultView({ match, st }: { match: Match; st: State }) {
             <b>
               {bat.runs} <small style={{ fontSize: 20 }}>({bat.balls})</small>
             </b>
-            <strong>
+            <strong className="star-who">
+              <Avatar match={match} id={bat.id} name={nameOf(match, bat.id)} size={44} />
               {nameOf(match, bat.id)} · {match.teams[bat.t].short}
             </strong>
           </div>
@@ -614,7 +627,8 @@ export function ResultView({ match, st }: { match: Match; st: State }) {
               {bowl.wkts}-{bowl.runs}{" "}
               <small style={{ fontSize: 20 }}>({oversText(bowl.balls)})</small>
             </b>
-            <strong>
+            <strong className="star-who">
+              <Avatar match={match} id={bowl.id} name={nameOf(match, bowl.id)} size={44} />
               {nameOf(match, bowl.id)} · {match.teams[bowl.t].short}
             </strong>
           </div>
@@ -836,6 +850,7 @@ export function Teams({ match }: { match: Match }) {
             <ul className="squad">
               {tm.players.map((p) => (
                 <li key={p.id}>
+                  <Avatar match={match} id={p.id} name={p.name} size={40} />
                   <span>{p.name}</span>
                   {p.tag ? (
                     <abbr className="cap" title={p.tag === "C" ? "Captain" : "Vice captain"}>
@@ -864,6 +879,24 @@ export function Teams({ match }: { match: Match }) {
           ))}
         </ol>
       </section>
+      <p className="credit info-wide">
+        Player cartoons:{" "}
+        <a
+          href="https://www.dicebear.com/styles/croodles/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Croodles
+        </a>{" "}
+        by vijay verma, licensed{" "}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          CC BY 4.0
+        </a>
+      </p>
     </div>
   );
 }
