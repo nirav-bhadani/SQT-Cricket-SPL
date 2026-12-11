@@ -16,7 +16,7 @@ import {
   type State,
   type TeamKey,
 } from "@/lib/engine";
-import { START_TIME, STARTS_AT } from "@/lib/seed";
+import { START_TIME, STARTS_AT, WHEN_TIME } from "@/lib/seed";
 import {
   Avatar,
   Ball,
@@ -536,7 +536,7 @@ export function PreMatch({ match, st }: { match: Match; st: State }) {
           <div>
             <dt>When</dt>
             <dd>
-              {match.date.replace(/^\w+, /, "")} · {START_TIME}
+              {match.date.replace(/^\w+, /, "")} · {WHEN_TIME}
             </dd>
           </div>
           <div>

@@ -40,6 +40,8 @@ const squad = (list: [string, Player["tag"]?][], prefix: string): Player[] =>
 /** First ball (IST). The live page always uses these, so a stored match with an older time is overridden. */
 export const STARTS_AT = "2026-12-12T09:00:00+05:30";
 export const START_TIME = "9:00 AM";
+/** Time on the live page's "When" line only. First ball, countdown and rules stay at START_TIME. */
+export const WHEN_TIME = "8:00 AM";
 
 /** Default overs per innings. Reset scores also puts the overs back to this. */
 export const DEFAULT_OVERS = 16;
