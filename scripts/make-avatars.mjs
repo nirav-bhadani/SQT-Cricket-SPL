@@ -52,12 +52,12 @@ const PICKS = {
   },
   a9: { top: "variant09", beard: ["variant02"], beardProbability: 100 }, // Jeel: short spiky hair, goatee
   b11: {
-    top: "variant29", // Kavan: styled quiff, calm eyes, smile, light stubble
-    eyes: ["variant16"],
-    mouth: ["variant11"],
+    top: "variant29", // Kavan: styled quiff, sunglasses, round face, easy smile
+    face: ["variant07"],
+    eyes: ["variant09"],
+    mouth: ["variant16"],
     nose: ["variant09"],
-    beard: ["variant03"],
-    beardProbability: 100,
+    beardProbability: 0,
     mustacheProbability: 0,
   },
   b10: {
