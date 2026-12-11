@@ -1,6 +1,7 @@
 // Small presentational pieces shared by the live page and the scorer page.
 import Image from "next/image";
 import type { BallMark, Match, TeamKey } from "@/lib/engine";
+import { SQUAD_ID } from "@/lib/players";
 
 export type Kit = "dark" | "light";
 
@@ -103,18 +104,20 @@ export function PosterBall() {
   );
 }
 
-const SQUAD_ID = /^[ab](?:[1-9]|1[0-3])$/;
-
 /**
- * Cartoon avatar for a player (public/avatars, made by scripts/make-avatars.mjs). Squad players
- * a1–a13 / b1–b13 each have their own; players added on the day get the spares x1–x14 in the
- * order they were added. Returns null when there's no picture left.
+ * Cartoon avatar for a player (public/avatars, made by scripts/make-avatars.mjs). A player added in
+ * the app as male or female carries their own pick (`ava`). Squad players a1–a13 / b1–b13 each have
+ * their own; older added players without a pick get the spares x1–x14 in the order they were added.
+ * Returns null when there's no picture left.
  */
 export function avatarSrc(match: Match, id: string): string | null {
+  const all = [...(match.teams.A.players || []), ...(match.teams.B.players || [])];
+  const ava = all.find((p) => p.id === id)?.ava;
+  if (ava && /^[fmx]\d{1,2}$/.test(ava)) return `/avatars/${ava}.svg`;
   if (SQUAD_ID.test(id)) return `/avatars/${id}.svg`;
-  const late = [...(match.teams.A.players || []), ...(match.teams.B.players || [])]
+  const late = all
+    .filter((p) => !SQUAD_ID.test(p.id) && !p.ava)
     .map((p) => p.id)
-    .filter((pid) => !SQUAD_ID.test(pid))
     .sort((x, y) => x.slice(1).localeCompare(y.slice(1)));
   const i = late.indexOf(id);
   return i >= 0 && i < 14 ? `/avatars/x${i + 1}.svg` : null;

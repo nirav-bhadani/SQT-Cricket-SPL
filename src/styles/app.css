@@ -1444,6 +1444,15 @@ body {
   color: var(--fg3);
   letter-spacing: 0.04em;
 }
+.sq-name {
+  min-width: 0;
+}
+.sq-name small {
+  display: block;
+  margin-top: 2px;
+  font: 500 13px/1.2 var(--font-sans);
+  color: var(--fg2);
+}
 .squad .cap {
   font: 900 12px/1 var(--font-display);
   letter-spacing: 0.1em;

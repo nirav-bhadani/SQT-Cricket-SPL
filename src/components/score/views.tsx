@@ -17,6 +17,7 @@ import {
   type TeamKey,
 } from "@/lib/engine";
 import { START_TIME, STARTS_AT, WHEN_TIME } from "@/lib/seed";
+import { roleLabel } from "@/lib/players";
 import {
   Avatar,
   Ball,
@@ -851,7 +852,10 @@ export function Teams({ match }: { match: Match }) {
               {tm.players.map((p) => (
                 <li key={p.id}>
                   <Avatar match={match} id={p.id} name={p.name} size={40} />
-                  <span>{p.name}</span>
+                  <span className="sq-name">
+                    {p.name}
+                    {p.role ? <small>{roleLabel(p.role)}</small> : null}
+                  </span>
                   {p.tag ? (
                     <abbr className="cap" title={p.tag === "C" ? "Captain" : "Vice captain"}>
                       {p.tag}

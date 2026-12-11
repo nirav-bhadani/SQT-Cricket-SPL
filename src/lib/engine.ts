@@ -6,7 +6,18 @@ export type TeamKey = "A" | "B";
 export type How = "bowled" | "caught" | "runout" | "stumped" | "hitwicket";
 export type Extra = "wd" | "nb" | "b" | "lb";
 
-export type Player = { id: string; name: string; tag?: "" | "C" | "VC" };
+export type Gender = "m" | "f";
+export type Role = "" | "bat" | "bowl" | "ar" | "wk";
+export type Player = {
+  id: string;
+  name: string;
+  tag?: "" | "C" | "VC";
+  /** Male or female: picks a boy or girl cartoon for players added in the app */
+  g?: Gender;
+  role?: Role;
+  /** Cartoon from public/avatars (e.g. "m3"). Unset: squad players use their own, a1–b13 */
+  ava?: string;
+};
 export type Team = { name: string; short: string; dress: string; players: Player[] };
 
 export type Wicket = { how: How; out?: string; f?: string };

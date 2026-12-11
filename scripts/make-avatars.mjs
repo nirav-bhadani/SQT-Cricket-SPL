@@ -123,7 +123,8 @@ ids.forEach((id, i) => {
     usedTops.add(top);
   }
   const noFace = girl || id.startsWith("x");
-  const { top: _picked, ...pick } = PICKS[id] || {};
+  const pick = { ...PICKS[id] };
+  delete pick.top;
   const svg = createAvatar(croodles, {
     seed: `spl-${id}`,
     top: [top],
@@ -142,4 +143,31 @@ ids.forEach((id, i) => {
   seen.add(svg);
   fs.writeFileSync(path.join(out, `${id}.svg`), svg);
 });
-console.log(`${ids.length} avatars written to public/avatars (all different)`);
+
+// Spares by gender: when the scorer adds a player as Male or Female, the app gives them the first
+// unused picture from m1–m16 or f1–f8 (see SPARES in src/lib/avatars.ts). x1–x14 stay for players
+// added before this existed.
+const happyMouths = ["variant02", "variant03", "variant07", "variant10", "variant11", "variant16"];
+const girlSpareTops = [...GIRL_TOPS, "variant15"]; // every long style, the ponytail twice
+const boySpareTops = shuffle(tops.filter((x) => !GIRL_TOPS.includes(x))).slice(0, 16);
+const spareSets = [
+  ...girlSpareTops.map((top, k) => [`f${k + 1}`, top, k, true]),
+  ...boySpareTops.map((top, k) => [`m${k + 1}`, top, k, false]),
+];
+for (const [id, top, k, girl] of spareSets) {
+  const svg = createAvatar(croodles, {
+    seed: `spl-${id}`,
+    top: [top],
+    eyes: [eyes[(k * 3 + (girl ? 1 : 6)) % eyes.length]],
+    mouth: [happyMouths[(k + (girl ? 0 : 3)) % happyMouths.length]],
+    nose: [noses[(k * 2 + 1) % noses.length]],
+    topColor: ["0a0a0a"],
+    baseColor: ["ffffff"],
+    beardProbability: !girl && k % 4 === 2 ? 100 : 0,
+    mustacheProbability: !girl && k % 4 === 0 ? 100 : 0,
+  }).toString();
+  if (seen.has(svg)) throw new Error(`duplicate avatar for ${id}`);
+  seen.add(svg);
+  fs.writeFileSync(path.join(out, `${id}.svg`), svg);
+}
+console.log(`${ids.length + spareSets.length} avatars written to public/avatars (all different)`);

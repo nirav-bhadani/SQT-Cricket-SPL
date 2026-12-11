@@ -343,17 +343,44 @@
   text-transform: none;
   color: var(--fg2);
 }
+/* One player: picture, name and move buttons, then gender, role, C/VC and remove under the name */
 .squad-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 80px 50px;
+  grid-template-columns: 40px minmax(0, 1fr) 44px 44px;
   gap: 6px;
   align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.squad-row .ava {
+  flex: none;
+}
+.btn-mv {
+  min-width: 44px;
+}
+.btn-rm {
+  gap: 6px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.sr-meta {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) auto;
+  gap: 6px;
+}
+.sr-meta .input,
+.add-row select.input {
+  padding: 0 8px;
 }
 .add-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 6px;
   margin-top: 6px;
+}
+.add-name {
+  grid-column: 1 / -1;
 }
 
 .login {
@@ -486,6 +513,30 @@
   }
 }
 
+/* Phones and small tablets: gender and role on one line, captain and remove on the next */
+@media (max-width: 767px) {
+  /* Wrapping boxes, not a grid: the two lines need different splits */
+  .sr-meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .sr-meta > :nth-child(1) {
+    flex: 0 0 104px; /* Male / Female */
+  }
+  .sr-meta > :nth-child(2) {
+    flex: 1 1 calc(100% - 110px); /* role takes the rest of line 1 */
+    min-width: 0;
+  }
+  .sr-meta > :nth-child(3) {
+    flex: 1 1 0; /* captain, then Remove at its own width */
+    min-width: 0;
+  }
+  .add-row button {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 389px) {
   .key {
     min-height: 64px;
@@ -495,7 +546,13 @@
     font-size: 17px;
   }
   .squad-row {
-    grid-template-columns: minmax(0, 1fr) 70px 50px;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+  }
+  .squad-row .ava {
+    display: none;
+  }
+  .btn-rm {
+    padding: 0 10px;
   }
   .tools .btn {
     font-size: 13.5px;

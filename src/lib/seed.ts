@@ -34,8 +34,16 @@ const rajus: [string, Player["tag"]?][] = [
   ["Shivani"],
 ];
 
+/** Hasti, Rinkal and Shivani; everyone else in the squads is male */
+const GIRLS = new Set(["a12", "a13", "b13"]);
+/** Same as SQUAD_ID in players.ts (kept here so this file has no runtime imports) */
+const SQUAD_ID = /^[ab](?:[1-9]|1[0-3])$/;
+
 const squad = (list: [string, Player["tag"]?][], prefix: string): Player[] =>
-  list.map(([name, tag], i) => ({ id: `${prefix}${i + 1}`, name, tag: tag || "" }));
+  list.map(([name, tag], i) => {
+    const id = `${prefix}${i + 1}`;
+    return { id, name, tag: tag || "", g: GIRLS.has(id) ? "f" : "m" };
+  });
 
 /** First ball (IST). The live page always uses these, so a stored match with an older time is overridden. */
 export const STARTS_AT = "2026-12-12T09:00:00+05:30";
@@ -54,13 +62,31 @@ export const DEFAULT_OVERS = 16;
 export const SETTINGS_VERSION = 2;
 
 export function upgradeMatch(m: Match): Match {
-  if ((m.settingsVersion ?? 0) >= SETTINGS_VERSION) return m;
+  const out =
+    (m.settingsVersion ?? 0) >= SETTINGS_VERSION
+      ? m
+      : {
+          ...m,
+          overs: DEFAULT_OVERS,
+          time: START_TIME,
+          startsAt: STARTS_AT,
+          settingsVersion: SETTINGS_VERSION,
+        };
+  return withGenders(out);
+}
+
+/** Matches saved before genders existed: squad players get theirs (male, or female for the girls). */
+function withGenders(m: Match): Match {
+  const missing = (p: Player) => !p.g && SQUAD_ID.test(p.id);
+  if (!m.teams?.A?.players?.some(missing) && !m.teams?.B?.players?.some(missing)) return m;
+  const fill = (players: Player[]): Player[] =>
+    players.map((p) => (missing(p) ? { ...p, g: GIRLS.has(p.id) ? "f" : "m" } : p));
   return {
     ...m,
-    overs: DEFAULT_OVERS,
-    time: START_TIME,
-    startsAt: STARTS_AT,
-    settingsVersion: SETTINGS_VERSION,
+    teams: {
+      A: { ...m.teams.A, players: fill(m.teams.A.players) },
+      B: { ...m.teams.B, players: fill(m.teams.B.players) },
+    },
   };
 }
 

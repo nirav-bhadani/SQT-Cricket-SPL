@@ -10,10 +10,13 @@ import {
   nameOf,
   usedIds,
   type Extra,
+  type Gender,
   type Innings,
   type How,
   type Match,
   type MatchEvent,
+  type Player,
+  type Role,
   type State,
   type TeamKey,
 } from "@/lib/engine";
@@ -33,7 +36,8 @@ import {
 } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { DEFAULT_OVERS, seedMatch, START_TIME, STARTS_AT } from "@/lib/seed";
-import { Chip, kitOf, Mark } from "@/components/score/bits";
+import { Avatar, Chip, kitOf, Mark } from "@/components/score/bits";
+import { pickAvatar, ROLE_LABEL, SQUAD_ID } from "@/lib/players";
 import { Board, Chase, ThisOver } from "@/components/score/views";
 
 type Sheet =
@@ -136,7 +140,28 @@ const Icon = {
       <path d="m6 6 12 12" />
     </svg>
   ),
+  up: (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 15 6-6 6 6" />
+    </svg>
+  ),
+  down: (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  ),
 };
+
+// "Keeper" here so it fits a phone-width select; the live page says "Wicket-keeper"
+const roleOptions = Object.entries(ROLE_LABEL).map(([v, label]) => (
+  <option key={v} value={v}>
+    {v === "wk" ? "Keeper" : label}
+  </option>
+));
+
+/** The gender a squad player starts with (their own cartoon matches it) */
+const seedGender = (id: string) =>
+  [...seedMatch().teams.A.players, ...seedMatch().teams.B.players].find((p) => p.id === id)?.g;
 
 /** Ball-tap guard, outside React (it never affects what is drawn): false within 350 ms of the last tap. */
 let lastTapAt = 0;
@@ -396,88 +421,152 @@ export function ScorerApp() {
             </small>
           </h3>
         </header>
-        {tm.players.map((p) => (
-          <div className="squad-row" key={p.id}>
-            <input
-              className="input"
-              defaultValue={p.name}
-              aria-label="Player name"
-              autoComplete="off"
-              spellCheck={false}
-              onBlur={(e) => {
-                const name = e.target.value.trim();
-                if (!name) {
-                  e.target.value = p.name;
-                  return;
-                }
-                if (name !== p.name)
-                  update(
-                    (m) => {
-                      const q = m.teams[t].players.find((x) => x.id === p.id);
-                      if (q) q.name = name;
-                    },
-                    { close: false },
-                  );
-              }}
-            />
-            <select
-              className="input"
-              value={p.tag || ""}
-              aria-label={`Captain or vice captain for ${p.name}`}
-              onChange={(e) =>
-                update(
-                  (m) => {
-                    const q = m.teams[t].players.find((x) => x.id === p.id);
-                    if (q) q.tag = e.target.value as "" | "C" | "VC";
-                  },
-                  { close: false },
-                )
-              }
-            >
-              <option value="">–</option>
-              <option>C</option>
-              <option>VC</option>
-            </select>
-            <button
-              type="button"
-              className="btn btn-icon"
-              disabled={used.has(p.id)}
-              title={used.has(p.id) ? "Already played, can’t remove" : undefined}
-              aria-label={`Remove ${p.name}`}
-              onClick={() => {
-                if (!confirm(`Remove ${p.name} from ${tm.name}?`)) return;
-                update(
-                  (m) => (m.teams[t].players = m.teams[t].players.filter((x) => x.id !== p.id)),
-                  { close: false },
-                );
-              }}
-            >
-              {Icon.x}
-            </button>
-          </div>
-        ))}
+        {tm.players.map((p, i) => {
+          const edit = (fn: (q: Player, list: Player[], mm: Match) => void) =>
+            update(
+              (m) => {
+                const list = m.teams[t].players;
+                const q = list.find((x) => x.id === p.id);
+                if (q) fn(q, list, m);
+              },
+              { close: false },
+            );
+          const move = (by: -1 | 1) =>
+            edit((q, list) => {
+              const from = list.indexOf(q);
+              const to = from + by;
+              if (to < 0 || to >= list.length) return;
+              [list[from], list[to]] = [list[to], list[from]];
+            });
+          return (
+            <div className="squad-row" key={p.id}>
+              <Avatar match={m} id={p.id} name={p.name} size={40} />
+              <input
+                className="input"
+                defaultValue={p.name}
+                aria-label="Player name"
+                autoComplete="off"
+                spellCheck={false}
+                onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  if (!name) {
+                    e.target.value = p.name;
+                    return;
+                  }
+                  if (name !== p.name) edit((q) => (q.name = name));
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-icon btn-mv"
+                disabled={i === 0}
+                aria-label={`Move ${p.name} up`}
+                onClick={() => move(-1)}
+              >
+                {Icon.up}
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon btn-mv"
+                disabled={i === n - 1}
+                aria-label={`Move ${p.name} down`}
+                onClick={() => move(1)}
+              >
+                {Icon.down}
+              </button>
+              <div className="sr-meta">
+                <select
+                  className="input"
+                  value={p.g || ""}
+                  aria-label={`Male or female: ${p.name}`}
+                  onChange={(e) => {
+                    const g = e.target.value as Gender;
+                    edit((q, _list, mm) => {
+                      q.g = g;
+                      // A squad player back to their own gender gets their own cartoon again
+                      const own = SQUAD_ID.test(q.id) && seedGender(q.id) === g;
+                      if (own) delete q.ava;
+                      else q.ava = pickAvatar(mm, g, q.id) || undefined;
+                    });
+                  }}
+                >
+                  {!p.g && (
+                    <option value="" disabled>
+                      Gender
+                    </option>
+                  )}
+                  <option value="m">Male</option>
+                  <option value="f">Female</option>
+                </select>
+                <select
+                  className="input"
+                  value={p.role || ""}
+                  aria-label={`Role: ${p.name}`}
+                  onChange={(e) => edit((q) => (q.role = e.target.value as Role))}
+                >
+                  <option value="">Role</option>
+                  {roleOptions}
+                </select>
+                <select
+                  className="input sr-tag"
+                  value={p.tag || ""}
+                  aria-label={`Captain or vice captain for ${p.name}`}
+                  onChange={(e) => edit((q) => (q.tag = e.target.value as "" | "C" | "VC"))}
+                >
+                  <option value="">Not captain</option>
+                  <option value="C">Captain</option>
+                  <option value="VC">Vice captain</option>
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-rm"
+                  disabled={used.has(p.id)}
+                  title={used.has(p.id) ? "Already played, can’t remove" : undefined}
+                  aria-label={`Remove ${p.name}`}
+                  onClick={() => {
+                    if (!confirm(`Remove ${p.name} from ${tm.name}?`)) return;
+                    update(
+                      (m) => (m.teams[t].players = m.teams[t].players.filter((x) => x.id !== p.id)),
+                      { close: false },
+                    );
+                  }}
+                >
+                  {Icon.x}
+                  Remove
+                </button>
+              </div>
+            </div>
+          );
+        })}
         <form
           className="add-row"
           onSubmit={(e) => {
             e.preventDefault();
-            const input = e.currentTarget.elements.namedItem("name") as HTMLInputElement;
-            const name = input.value.trim();
-            if (!name) return;
+            const form = e.currentTarget;
+            const field = (k: string) => form.elements.namedItem(k) as HTMLInputElement;
+            const name = field("name").value.trim();
+            const g = field("g").value as Gender;
+            if (!name || !g) return;
+            const role = field("role").value as Role;
             update(
               (m) =>
                 m.teams[t].players.push({
                   id: `${t.toLowerCase()}${Date.now().toString(36)}`,
                   name,
                   tag: "",
+                  g,
+                  role,
+                  ava: pickAvatar(m, g) || undefined,
                 }),
               { close: false },
             );
-            input.value = "";
-            input.focus();
+            // Clear the whole form, so the next player's gender is always chosen on purpose
+            form.reset();
+            field("name").focus();
           }}
         >
           <input
-            className="input"
+            className="input add-name"
             name="name"
             placeholder="Add a player…"
             autoComplete="off"
@@ -485,6 +574,17 @@ export function ScorerApp() {
             aria-label={`New player for ${tm.name}`}
             required
           />
+          <select className="input" name="g" aria-label="Male or female" required defaultValue="">
+            <option value="" disabled>
+              Gender
+            </option>
+            <option value="m">Male</option>
+            <option value="f">Female</option>
+          </select>
+          <select className="input" name="role" aria-label="Role" defaultValue="">
+            <option value="">Role</option>
+            {roleOptions}
+          </select>
           <button className="btn">Add</button>
         </form>
       </div>
