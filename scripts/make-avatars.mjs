@@ -29,10 +29,10 @@ const GIRL_TOPS = [
   "variant16",
   "variant17",
 ];
-// The boys' hats and hair: every short style, plus one long-haired rocker (always bearded)
-const ROCKER = "variant13";
+// The boys' hats and hair: every short style, plus short curls (always bearded, so he reads as a boy)
+const CURLS = "variant11";
 const boyTops = tops.filter((x) => !GIRL_TOPS.includes(x));
-boyTops.splice(7, 0, ROCKER);
+boyTops.splice(7, 0, CURLS);
 // A fixed shuffle so the result never changes between runs
 const shuffle = (list) =>
   list
@@ -40,6 +40,35 @@ const shuffle = (list) =>
     .sort((a, b) => a[1] - b[1])
     .map((x) => x[0]);
 const boyOrder = shuffle(boyTops);
+// Hand-picked looks. Each picked hair swaps with whoever had it, so nobody else changes much.
+const PICKS = {
+  a9: { top: "variant09", beard: ["variant02"], beardProbability: 100 }, // Jeel: short spiky hair, goatee
+  b11: {
+    top: "variant02", // Kavan: wild spiky hair, googly eyes, big laugh, curly handlebar
+    eyes: ["variant06"],
+    mouth: ["variant10"],
+    mustache: ["variant01"],
+    mustacheProbability: 100,
+    beardProbability: 0,
+  },
+  b10: {
+    top: "variant20", // Mohan: top hat, sunglasses, long beard, toothy grin
+    eyes: ["variant09"],
+    mouth: ["variant12"],
+    beard: ["variant04"],
+    beardProbability: 100,
+    mustacheProbability: 0,
+  },
+};
+const boyIds = Array.from({ length: 13 }, (_, i) => [`a${i + 1}`, `b${i + 1}`])
+  .flat()
+  .sort((x, y) => x[0].localeCompare(y[0]) || Number(x.slice(1)) - Number(y.slice(1)))
+  .filter((id) => !GIRLS[id]);
+for (const [id, pick] of Object.entries(PICKS)) {
+  const from = boyIds.indexOf(id);
+  const to = boyOrder.indexOf(pick.top);
+  [boyOrder[from], boyOrder[to]] = [boyOrder[to], boyOrder[from]];
+}
 // Spares for players added on the day (could be anyone): the unused girls' styles, then the rest
 const spareTops = ["variant17", "variant12", "variant11", ...shuffle(tops)];
 
@@ -64,6 +93,7 @@ ids.forEach((id, i) => {
     usedTops.add(top);
   }
   const noFace = girl || id.startsWith("x");
+  const { top: _picked, ...pick } = PICKS[id] || {};
   const svg = createAvatar(croodles, {
     seed: `spl-${id}`,
     top: [top],
@@ -72,8 +102,9 @@ ids.forEach((id, i) => {
     nose: [noses[(i * 4) % noses.length]],
     topColor: ["0a0a0a"],
     baseColor: ["ffffff"],
-    beardProbability: top === ROCKER && !girl ? 100 : noFace ? 0 : i % 6 === 3 ? 100 : 0,
+    beardProbability: top === CURLS && !girl ? 100 : noFace ? 0 : i % 6 === 3 ? 100 : 0,
     mustacheProbability: noFace ? 0 : i % 6 === 1 ? 100 : 0,
+    ...pick,
   }).toString();
   if (seen.has(svg)) throw new Error(`duplicate avatar for ${id}`);
   seen.add(svg);
