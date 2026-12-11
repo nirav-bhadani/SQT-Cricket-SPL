@@ -82,6 +82,26 @@ for (const [id, pick] of Object.entries(PICKS)) {
 // Spares for players added on the day (could be anyone): the unused girls' styles, then the rest
 const spareTops = ["variant17", "variant12", "variant11", ...shuffle(tops)];
 
+// Hand-drawn extras on top of a character, in the same black ink
+const snakeBody = "M2 270 C -4 222, 84 222, 64 184 S 14 150, 36 116";
+const EXTRAS = {
+  // Keneth: a friendly striped snake peeking up beside his face
+  b6: [
+    '<g stroke-linecap="round" stroke-linejoin="round" fill="none">',
+    `<path d="${snakeBody}" stroke="#0a0a0a" stroke-width="26"/>`,
+    `<path d="${snakeBody}" stroke="#fff" stroke-width="19"/>`,
+    `<path d="${snakeBody}" stroke="#0a0a0a" stroke-width="19" stroke-dasharray="4 12" stroke-linecap="butt"/>`,
+    '<ellipse cx="40" cy="100" rx="23" ry="17" fill="#fff" stroke="#0a0a0a" stroke-width="3.5"/>',
+    '<circle cx="32" cy="95" r="4.5" fill="#fff" stroke="#0a0a0a" stroke-width="2.5"/>',
+    '<circle cx="33.5" cy="95.5" r="2" fill="#0a0a0a"/>',
+    '<circle cx="49" cy="95" r="4.5" fill="#fff" stroke="#0a0a0a" stroke-width="2.5"/>',
+    '<circle cx="50.5" cy="95.5" r="2" fill="#0a0a0a"/>',
+    '<path d="M31 106 q9 7 19 0" stroke="#0a0a0a" stroke-width="3"/>',
+    '<path d="M61 104 l13 4 m0 0 l6 -5 m-6 5 l6 5" stroke="#0a0a0a" stroke-width="3"/>',
+    "</g>",
+  ].join(""),
+};
+
 const ids = [
   ...Array.from({ length: 13 }, (_, i) => `a${i + 1}`),
   ...Array.from({ length: 13 }, (_, i) => `b${i + 1}`),
@@ -115,7 +135,9 @@ ids.forEach((id, i) => {
     beardProbability: top === CURLS && !girl ? 100 : noFace ? 0 : i % 6 === 3 ? 100 : 0,
     mustacheProbability: noFace ? 0 : i % 6 === 1 ? 100 : 0,
     ...pick,
-  }).toString();
+  })
+    .toString()
+    .replace(/<\/svg>$/, `${EXTRAS[id] || ""}</svg>`);
   if (seen.has(svg)) throw new Error(`duplicate avatar for ${id}`);
   seen.add(svg);
   fs.writeFileSync(path.join(out, `${id}.svg`), svg);
