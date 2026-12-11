@@ -42,14 +42,23 @@ const shuffle = (list) =>
 const boyOrder = shuffle(boyTops);
 // Hand-picked looks. Each picked hair swaps with whoever had it, so nobody else changes much.
 const PICKS = {
+  a4: {
+    top: "variant01", // Nirav: neat swept hair, sunglasses, easy smile
+    eyes: ["variant09"],
+    mouth: ["variant16"],
+    nose: ["variant08"],
+    beardProbability: 0,
+    mustacheProbability: 0,
+  },
   a9: { top: "variant09", beard: ["variant02"], beardProbability: 100 }, // Jeel: short spiky hair, goatee
   b11: {
-    top: "variant02", // Kavan: wild spiky hair, googly eyes, big laugh, curly handlebar
-    eyes: ["variant06"],
-    mouth: ["variant10"],
-    mustache: ["variant01"],
-    mustacheProbability: 100,
-    beardProbability: 0,
+    top: "variant29", // Kavan: styled quiff, calm eyes, smile, light stubble
+    eyes: ["variant16"],
+    mouth: ["variant11"],
+    nose: ["variant09"],
+    beard: ["variant03"],
+    beardProbability: 100,
+    mustacheProbability: 0,
   },
   b10: {
     top: "variant20", // Mohan: top hat, sunglasses, long beard, toothy grin
@@ -59,6 +68,7 @@ const PICKS = {
     beardProbability: 100,
     mustacheProbability: 0,
   },
+  a1: { top: "variant04" }, // Dax keeps a sharp look: swept fringe (after Kavan takes the quiff)
 };
 const boyIds = Array.from({ length: 13 }, (_, i) => [`a${i + 1}`, `b${i + 1}`])
   .flat()
